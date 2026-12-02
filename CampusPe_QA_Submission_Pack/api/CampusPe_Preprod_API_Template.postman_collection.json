@@ -1,0 +1,104 @@
+{
+  "info": {
+    "name": "CampusPe Pre-production API - Authorised Test Template",
+    "description": "Import only after CampusPe provides the authorised API paths, synthetic credentials/token, and expected contracts. Requests deliberately use unresolved path variables so undocumented endpoints are not called.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://api-preprod.campuspe.com", "type": "string" },
+    { "key": "authToken", "value": "REPLACE_WITH_AUTHORISED_SYNTHETIC_TOKEN", "type": "string" },
+    { "key": "profilePath", "value": "REPLACE_WITH_DOCUMENTED_PROFILE_PATH", "type": "string" },
+    { "key": "jobsPath", "value": "REPLACE_WITH_DOCUMENTED_JOBS_PATH", "type": "string" },
+    { "key": "writePath", "value": "REPLACE_WITH_DOCUMENTED_WRITE_PATH", "type": "string" },
+    { "key": "expectedSuccess", "value": "200", "type": "string" },
+    { "key": "expectedUnauthorised", "value": "401", "type": "string" },
+    { "key": "expectedValidation", "value": "400", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01 - Authorised read: profile",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{authToken}}", "type": "text" },
+          { "key": "Accept", "value": "application/json", "type": "text" }
+        ],
+        "url": "{{baseUrl}}{{profilePath}}",
+        "description": "Replace profilePath only with the documented authorised route. Verify the response contains only expected profile fields and redact all personal data from evidence."
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('Returns documented success status', function () {",
+          "  pm.expect(pm.response.code).to.eql(Number(pm.collectionVariables.get('expectedSuccess')));",
+          "});",
+          "pm.test('Returns JSON when successful', function () {",
+          "  pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json');",
+          "});"
+        ] }
+      }]
+    },
+    {
+      "name": "02 - Authorised read: jobs/catalog",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{authToken}}", "type": "text" },
+          { "key": "Accept", "value": "application/json", "type": "text" }
+        ],
+        "url": "{{baseUrl}}{{jobsPath}}",
+        "description": "Replace jobsPath with the authorised documented search/catalog path and documented safe query parameters. Check status, schema, empty result handling, and UI/API consistency."
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('Returns documented success status', function () {",
+          "  pm.expect(pm.response.code).to.eql(Number(pm.collectionVariables.get('expectedSuccess')));",
+          "});"
+        ] }
+      }]
+    },
+    {
+      "name": "03 - Protected route without credentials",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json", "type": "text" }],
+        "url": "{{baseUrl}}{{profilePath}}",
+        "description": "Run only after profilePath is authorised. This must not return account data without authentication."
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('Rejects unauthenticated access', function () {",
+          "  pm.expect([401, 403]).to.include(pm.response.code);",
+          "});"
+        ] }
+      }]
+    },
+    {
+      "name": "04 - Documented validation error",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{authToken}}", "type": "text" },
+          { "key": "Content-Type", "value": "application/json", "type": "text" },
+          { "key": "Accept", "value": "application/json", "type": "text" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"replaceWith\": \"authorised, non-destructive invalid payload from API contract\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}{{writePath}}",
+        "description": "Do not run until CampusPe documents a safe write route and permitted invalid payload. Never use real applicant data or any request that creates/submits an application."
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('Returns a client validation response', function () {",
+          "  pm.expect(pm.response.code).to.be.within(400, 422);",
+          "});",
+          "pm.test('Does not expose a server stack trace', function () {",
+          "  pm.expect(pm.response.text().toLowerCase()).to.not.include('stack trace');",
+          "});"
+        ] }
+      }]
+    }
+  ]
+}
